@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Stickman Fighter</title>
+<style>
+  body {
+    margin: 0;
+    background: #111;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    margin: auto;
+    background: #222;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game" width="800" height="400"></canvas>
+
+<script>
+/* ===== CHECK 1: Canvas & Context ===== */
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+/* ===== Player & Enemy ===== */
+const player = {
+  x: 100, y: 300, w: 20, h: 50,
+  vx: 0, vy: 0,
+  hp: 100,
+  grounded: false,
+  attacking: false
+};
+
+const enemy = {
+  x: 600, y: 300, w: 20, h: 50,
+  hp: 100
+};
+
+const gravity = 0.6;
+const keys = {};
+
+/* ===== CHECK 2: Input Handling ===== */
+window.addEventListener("keydown", e => keys[e.key] = true);
+window.addEventListener("keyup", e => keys[e.key] = false);
+
+/* ===== Collision ===== */
+function collide(a, b) {
+  return a.x < b.x + b.w &&
+         a.x + a.w > b.x &&
+         a.y < b.y + b.h &&
+         a.y + a.h > b.y;
+}
+
+/* ===== Draw Stickman ===== */
+function drawStickman(x, y, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+
+  // head
+  ctx.beginPath();
+  ctx.arc(x + 10, y - 10, 8, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // body
+  ctx.beginPath();
+  ctx.moveTo(x + 10, y);
+  ctx.lineTo(x + 10, y + 25);
+  ctx.stroke();
+
+  // arms
+  ctx.beginPath();
+  ctx.moveTo(x, y + 10);
+  ctx.lineTo(x + 20, y + 10);
+  ctx.stroke();
+
+  // legs
+  ctx.beginPath();
+  ctx.moveTo(x + 10, y + 25);
+  ctx.lineTo(x, y + 45);
+  ctx.moveTo(x + 10, y + 25);
+  ctx.lineTo(x + 20, y + 45);
+  ctx.stroke();
+}
+
+/* ===== CHECK 3: Game Logic ===== */
+function update() {
+  // movement
+  if (keys["a"]) player.vx = -3;
+  else if (keys["d"]) player.vx = 3;
+  else player.vx = 0;
+
+  if (keys["w"] && player.grounded) {
+    player.vy = -12;
+    player.grounded = false;
+  }
+
+  player.vy += gravity;
+  player.x += player.vx;
+  player.y += player.vy;
+
+  // ground
+  if (player.y + player.h >= 350) {
+    player.y = 350 - player.h;
+    player.vy = 0;
+    player.grounded = true;
+  }
+
+  // attack
+  player.attacking = keys[" "];
+
+  if (player.attacking && collide(
+    {x: player.x + 20, y: player.y, w: 20, h: player.h},
+    enemy
+  )) {
+    enemy.hp -= 1;
+  }
+
+  // enemy simple AI
+  if (enemy.x > player.x) enemy.x -= 1;
+  else enemy.x += 1;
+}
+
+/* ===== CHECK 4: Rendering ===== */
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // ground
+  ctx.fillStyle = "#444";
+  ctx.fillRect(0, 350, 800, 50);
+
+  drawStickman(player.x, player.y, "white");
+  drawStickman(enemy.x, enemy.y, "red");
+
+  // health bars
+  ctx.fillStyle = "green";
+  ctx.fillRect(20, 20, player.hp * 2, 10);
+  ctx.fillRect(560, 20, enemy.hp * 2, 10);
+}
+
+/* ===== CHECK 5: Game Loop ===== */
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
